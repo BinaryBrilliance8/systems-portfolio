@@ -1,0 +1,17 @@
+services:
+  queue:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      LEASEQUEUE_TOKEN: "${LEASEQUEUE_TOKEN:?Set a URL-safe token of at least 32 characters}"
+    volumes:
+      - queue-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 512m
+    pids_limit: 64
+    stop_grace_period: 20s
+volumes:
+  queue-data:
