@@ -34,6 +34,7 @@ def main():
                        "--output", str(output / "benchmark.json")]),
     ]
     report = {"status": "running", "steps": []}
+    (output / "verification.json").write_text(json.dumps(report, indent=2) + "\n")
     for name, command in steps:
         print(f"[{name}] running", flush=True)
         started = time.perf_counter()
@@ -56,8 +57,11 @@ def main():
             raise SystemExit(code)
         print(f"[{name}] passed", flush=True)
     report["status"] = "passed"
+    sources = [root / "verify.py"]
+    for directory in ("artifactgraph", "tests", "proof"):
+        sources.extend(sorted((root / directory).rglob("*.py")))
     report["source_sha256"] = {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in sorted(root.rglob("*.py")) if "results" not in path.relative_to(root).parts}
+                               for path in sources}
     report["limits"] = ["Application-cache measurements do not imply cold filesystem cache.",
                         "SIGKILL tests process crashes, not power loss.", "Docker and hosted CI were not executed."]
     (output / "verification.json").write_text(json.dumps(report, indent=2) + "\n")

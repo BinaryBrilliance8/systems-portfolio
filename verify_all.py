@@ -21,8 +21,13 @@ QUICK = {
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tcp", action="store_true", help="Also run the live HTTP tests and service load")
-    parser.add_argument("--quick", action="store_true", help="Use smaller workloads and omit million-event stress")
+    workloads = parser.add_mutually_exclusive_group()
+    workloads.add_argument("--quick", action="store_true", help="Use smaller workloads and omit million-event stress")
+    workloads.add_argument("--scale", action="store_true",
+                           help="Include TCP, the 180,000-job experiment, both replay stresses and mutation checks")
     args = parser.parse_args()
+    if args.scale:
+        args.tcp = True
     if not __debug__:
         parser.error("Verification requires Python assertions. Remove -O and PYTHONOPTIMIZE.")
     if sys.version_info < (3, 11):
@@ -49,10 +54,29 @@ def main() -> None:
         if not count or not summary:
             raise SystemExit(f"Could not verify test counts for {name}")
         omitted = int(summary.group(1) or 0)
+        if args.tcp and omitted:
+            raise SystemExit(f"{name} skipped {omitted} tests during a required TCP run")
         passed += int(count.group(1)) - omitted
         skipped += omitted
+        def proof_module(module, *flags):
+            print(f"Running {name} {module}", flush=True)
+            subprocess.run([sys.executable, "-m", "proof." + module, *flags], cwd=repo,
+                           env=environment, check=True)
+
+        if name == "leasequeue" and args.scale:
+            proof_module("negative")
+            proof_module("tcp", "--jobs", "20000", "--clients", "8", "--workers", "4",
+                         "--batches", "1,8,32", "--repeats", "3")
+            proof_module("check_tcp", "results/local/tcp.json", "--check-source")
         if name == "replayforge" and not args.quick:
-            subprocess.run([sys.executable, "-m", "proof.stress"], cwd=repo, env=environment, check=True)
+            proof_module("stress", "--rows", "1000000", "--run-mib", "8")
+            if args.scale:
+                proof_module("stress", "--rows", "1000000", "--run-mib", "8", "--hot-percent",
+                             "90", "--output", "results/local/stress-hot.json")
+                proof_module("negative")
+        if name == "artifactgraph" and args.scale:
+            proof_module("benchmark", "--rows", "10000", "--repeats", "5", "--workers", "2",
+                         "--output", "results/local/larger.json")
     print("\n--- Integrated workflow ---", flush=True)
     subprocess.run([sys.executable, "-S", "showcase.py"], cwd=ROOT, env=environment, check=True)
     print(f"PASS  {passed} tests passed, {skipped} skipped. See each project's results/local directory.")
