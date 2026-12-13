@@ -1,0 +1,28 @@
+E
+======================================================================
+ERROR: test_invalid_result_does_not_abort_other_jobs (test_runner.RunnerTests.test_invalid_result_does_not_abort_other_jobs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "work/negative-control/tests/test_runner.py", line 79, in test_invalid_result_does_not_abort_other_jobs
+    report = process_pending(queue, workers=2, handler=invalid_result_handler)
+  File "work/negative-control/leasequeue/runner.py", line 108, in process_pending
+    accepted = queue.complete(slot.lease, response["result"])
+  File "work/negative-control/leasequeue/core.py", line 311, in complete
+    encoded = canonical_json(result, self.max_payload_bytes)
+  File "work/negative-control/leasequeue/core.py", line 63, in canonical_json
+    encoded = json.dumps(value, sort_keys=True, separators=(",", ":"),
+                         ensure_ascii=False, allow_nan=False)
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/json/__init__.py", line 242, in dumps
+    **kw).encode(obj)
+          ~~~~~~^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/json/encoder.py", line 202, in encode
+    chunks = self.iterencode(o, _one_shot=True)
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/json/encoder.py", line 263, in iterencode
+    return _iterencode(o, 0)
+ValueError: Out of range float values are not JSON compliant: nan
+when serializing dict item 'invalid'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.048s
+
+FAILED (errors=1)

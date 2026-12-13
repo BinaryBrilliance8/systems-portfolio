@@ -1,0 +1,6 @@
+{
+  "expected_failure_observed": true,
+  "returncode": 1,
+  "reconstruction": "worker returned handler output before canonical JSON validation; isolated copy only",
+  "runner_sha256": "b2394a99724947762c4cfd4057e8a24577c89789a04d2ba15e89cba3204b17f3"
+}
