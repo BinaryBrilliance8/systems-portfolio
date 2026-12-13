@@ -1,0 +1,7 @@
+{"entity_id":"alice","version":1,"event_id":"a1","op":"upsert","payload":{"plan":"free"}}
+{"entity_id":"alice","version":2,"event_id":"a2","op":"upsert","payload":{"plan":"pro"}}
+{"entity_id":"alice","version":2,"event_id":"a2","op":"upsert","payload":{"plan":"pro"}}
+{"entity_id":"bob","version":1,"event_id":"b1","op":"upsert","payload":{"active":true}}
+{"entity_id":"bob","version":2,"event_id":"b2","op":"delete"}
+{"entity_id":"carol","version":1,"event_id":"c1","op":"upsert","payload":{"value":1}}
+{"entity_id":"carol","version":1,"event_id":"c1","op":"upsert","payload":{"value":2}}
