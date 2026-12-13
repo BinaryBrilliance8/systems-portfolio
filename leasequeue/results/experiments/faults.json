@@ -1,0 +1,85 @@
+{
+  "cases": [
+    {
+      "child_exit": -9,
+      "final_stats": {
+        "dead": 0,
+        "done": 0,
+        "leased": 0,
+        "ready": 0,
+        "total": 0
+      },
+      "observation": "enqueue rolled back; no accepted row",
+      "passed": true,
+      "point": "before_enqueue_commit"
+    },
+    {
+      "child_exit": -9,
+      "final_stats": {
+        "dead": 0,
+        "done": 1,
+        "leased": 0,
+        "ready": 0,
+        "total": 1
+      },
+      "observation": "committed job recovered; one final result committed",
+      "passed": true,
+      "point": "after_enqueue_commit"
+    },
+    {
+      "child_exit": -9,
+      "final_stats": {
+        "dead": 0,
+        "done": 1,
+        "leased": 0,
+        "ready": 0,
+        "total": 1
+      },
+      "observation": "committed job recovered; one final result committed",
+      "passed": true,
+      "point": "after_claim_commit"
+    },
+    {
+      "child_exit": -9,
+      "final_stats": {
+        "dead": 0,
+        "done": 1,
+        "leased": 0,
+        "ready": 0,
+        "total": 1
+      },
+      "observation": "committed job recovered; one final result committed",
+      "passed": true,
+      "point": "before_complete_commit"
+    },
+    {
+      "child_exit": -9,
+      "final_stats": {
+        "dead": 0,
+        "done": 1,
+        "leased": 0,
+        "ready": 0,
+        "total": 1
+      },
+      "observation": "completion and result survived atomically",
+      "passed": true,
+      "point": "after_complete_commit"
+    },
+    {
+      "child_exit": -9,
+      "final_stats": {
+        "dead": 0,
+        "done": 1,
+        "leased": 0,
+        "ready": 0,
+        "total": 1
+      },
+      "observation": "committed job recovered; one final result committed",
+      "passed": true,
+      "point": "after_recover_commit"
+    }
+  ],
+  "failure_model": "SIGKILL of a single coordinator process; not power loss",
+  "passed": 6,
+  "schema_version": 1
+}

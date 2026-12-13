@@ -1,0 +1,15 @@
+{
+  "batch_size": 256,
+  "disk_scope": "final SQLite size, not temporary-journal high-water usage",
+  "enqueue_seconds": 0.9642538330008392,
+  "final_database_bytes": 142848000,
+  "jobs": 100000,
+  "maximum_snapshot_rows": 1000,
+  "overflow_rejected": true,
+  "paged_rows": 100000,
+  "payload_json_bytes": 1024,
+  "peak_process_rss_bytes": 29327360,
+  "retained_rows_after_reopen": 100000,
+  "scope": "single-process streaming admission, no worker execution; RSS includes imports",
+  "status": "passed"
+}

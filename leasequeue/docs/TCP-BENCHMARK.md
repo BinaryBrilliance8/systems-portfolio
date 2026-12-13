@@ -115,3 +115,37 @@ trial medians. It also checks coverage, lane concurrency, terminal counts and
 matching source digests. Omit `--check-source` when comparing an archived
 measurement against a later checkout. This audits report consistency. The
 original temporary databases are removed after each successful verification.
+
+## Measured curve
+
+The [raw report](../results/experiments/tcp.json) records 69,375 requests
+and 180,000 verified persisted jobs across nine trials. Measurements used
+an Apple M5 Pro with 18 CPU cores and 24 GB RAM, macOS 26.4, Python 3.14.3,
+SQLite 3.50.4, DELETE journaling and synchronous EXTRA. Every configuration
+used eight persistent authenticated clients, four workers, 20,000 jobs and
+1,024 canonical payload bytes per job. Each table cell is the median of three
+trial statistics. All sizes used the batch endpoint, including size one.
+
+![Batch throughput and p99 acknowledgment](tcp.svg)
+
+| Jobs per request | Requests per trial | Ack jobs/s | p50 ms | p95 ms | p99 ms | Done jobs/s |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 20,000 | 2,120.47 | 4.34 | 5.23 | 5.79 | 706.70 |
+| 8 | 2,500 | 12,628.17 | 5.41 | 6.88 | 7.78 | 768.38 |
+| 32 | 625 | 27,779.14 | 9.39 | 11.48 | 12.92 | 782.89 |
+
+The large gain is at admission. Workers still claim and complete jobs
+individually. The 32-job configuration increased median acknowledgment
+throughput by 13.1× over single-job requests, while median throughput through
+completion increased by about 11%. It also more than doubled p99 acknowledgment
+latency. The size-eight setting is a reasonable starting point for a producer
+that already has batches ready and wants smaller requests. A sporadic producer
+should measure batch assembly delay before changing its delivery model.
+
+Run these commands to reproduce, recompute, and render the comparison.
+
+```sh
+python3 -m proof.tcp --jobs 20000 --clients 8 --workers 4 --batches 1,8,32 --repeats 3 --output results/local/tcp.json
+python3 -m proof.check_tcp results/local/tcp.json --check-source
+python3 -m proof.render_tcp results/local/tcp.json results/local/tcp.svg
+```

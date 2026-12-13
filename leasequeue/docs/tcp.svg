@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 288" role="img">
+<title>Durable admission throughput and p99 acknowledgement latency by batch size</title>
+<rect width="900" height="288" rx="12" fill="#f4f7fa"/>
+<g font-family="system-ui, sans-serif" fill="#102c45" font-size="16">
+<text x="24" y="34" font-size="21" font-weight="700">LeaseQueue over loopback TCP</text>
+<text x="876" y="34" text-anchor="end">180,000 jobs · 69,375 requests</text>
+<text x="24" y="68" font-weight="600">Batch</text>
+<text x="117" y="68" font-weight="600">Acknowledged jobs/s</text>
+<text x="519" y="68" font-weight="600">p99 per request (ms)</text>
+<text x="24" y="104" font-weight="600">1</text>
+<text x="24" y="158" font-weight="600">8</text>
+<text x="24" y="212" font-weight="600">32</text>
+<rect x="117" y="86" width="19.46" height="23" rx="3" fill="#006d77"/>
+<text x="146.46" y="104">2,120</text>
+<rect x="117" y="140" width="115.92" height="23" rx="3" fill="#006d77"/>
+<text x="242.92" y="158">12,628</text>
+<rect x="117" y="194" width="255.00" height="23" rx="3" fill="#006d77"/>
+<text x="382.00" y="212">27,779</text>
+<rect x="519" y="86" width="114.33" height="23" rx="3" fill="#b5481c"/>
+<text x="643.33" y="104">5.79</text>
+<rect x="519" y="140" width="153.53" height="23" rx="3" fill="#b5481c"/>
+<text x="682.53" y="158">7.78</text>
+<rect x="519" y="194" width="255.00" height="23" rx="3" fill="#b5481c"/>
+<text x="784.00" y="212">12.92</text>
+<text x="24" y="269" fill="#3a5266" font-size="14">Medians across trials · Preformed batches · Both bar scales start at zero · Worker completion is measured separately</text>
+</g>
+</svg>
