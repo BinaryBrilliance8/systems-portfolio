@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "mutation": "ignore completion generation, retain epoch",
+  "arguments": [
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tests",
+    "-p",
+    "test_core.py",
+    "-k",
+    "test_expired_lease_fences_old_generation",
+    "-v"
+  ],
+  "mutated_exit": 1,
+  "restored_exit": 0,
+  "failure_trace": "test_expired_lease_fences_old_generation (test_core.QueueTests.test_expired_lease_fences_old_generation) ... FAIL\n\n======================================================================\nFAIL: test_expired_lease_fences_old_generation (test_core.QueueTests.test_expired_lease_fences_old_generation)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<isolated-copy>/tests/test_core.py\", line 71, in test_expired_lease_fences_old_generation\n    self.assertFalse(queue.complete(old, {\"wrong\": True}))\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: True is not false\n\n----------------------------------------------------------------------\nRan 1 test in 0.003s\n\nFAILED (failures=1)\n",
+  "restored_trace": "test_expired_lease_fences_old_generation (test_core.QueueTests.test_expired_lease_fences_old_generation) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.003s\n\nOK\n",
+  "mutated_core_sha256": "68119a1714487c9a63332b9c4dc2d22a41249dcce673cb662c412448ea4eff60",
+  "restored_core_sha256": "89925d5a961e99a981ef345468aeacd9f29f34b70fb9d97dab7fb87bdd1039aa"
+}

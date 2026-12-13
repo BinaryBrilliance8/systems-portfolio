@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "signal": "SIGTERM",
+  "service_exit": -15,
+  "completed_before_restart": true,
+  "worker_resumed_after_shutdown_started": true,
+  "attempts": 1,
+  "readiness_withdrawn": true
+}
