@@ -5,6 +5,7 @@ from email.message import Message
 import io
 import json
 import os
+from socketserver import TCPServer
 import threading
 import unittest
 from unittest.mock import patch
@@ -14,10 +15,17 @@ from urllib.response import addinfourl
 from leasequeue.client import APIError, Client, _RejectRedirects
 
 
+class LoopbackServer(ThreadingHTTPServer):
+    """Bind a real listener without depending on reverse DNS for 127.0.0.1."""
+    def server_bind(self):
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 @contextmanager
 def local_server(handler):
     try:
-        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        server = LoopbackServer(("127.0.0.1", 0), handler)
     except PermissionError as exc:
         raise unittest.SkipTest(f"sandbox denies loopback bind: {exc}") from exc
     thread = threading.Thread(target=server.serve_forever, daemon=True)
