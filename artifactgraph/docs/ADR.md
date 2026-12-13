@@ -1,6 +1,6 @@
 # ADR: verified local reuse for bounded artifact pipelines
 
-Status: implemented, with native verification evidence in `results/reference/`.
+Status: implemented, with native benchmark evidence in `results/experiments/`.
 
 ## Contract
 

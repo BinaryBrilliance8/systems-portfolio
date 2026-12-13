@@ -172,3 +172,5 @@ ReplayForge processes immutable batches on one host. A publisher controls
 one output directory, and readers use the manifest to select their generation.
 Continuous ingestion, storage cleanup, remote coordination and hostile writers
 require separate mechanisms.
+
+See the [container guide](docs/CONTAINERS.md) for runtime and test images.
