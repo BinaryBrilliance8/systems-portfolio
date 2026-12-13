@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+*.sqlite*
+*.token
+.env
+.env.*
+*.lock
+work/
+results/local/

@@ -1,0 +1,15 @@
+.venv/
+work/
+__pycache__/
+.DS_Store
+*.pyc
+*.token
+.env
+.env.*
+*.sqlite*
+*.lock
+results/local/
+results/ci/
+build/
+dist/
+*.egg-info/
