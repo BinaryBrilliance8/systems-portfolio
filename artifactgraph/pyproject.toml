@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "artifactgraph"
+version = "1.0.0"
+description = "Verified content-addressed local artifact pipelines"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["artifactgraph*"]
+
+[project.scripts]
+artifactgraph = "artifactgraph.__main__:main"
