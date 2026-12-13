@@ -1,0 +1,6 @@
+{
+  "expected_failure_observed": true,
+  "returncode": 1,
+  "reconstruction": "removed record-size policy from action cache key in isolated copy",
+  "engine_sha256": "51b334858977e7c60f1dba1ece9cfb39886f3951c4770791d7aebef9fe282af9"
+}

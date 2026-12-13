@@ -1,0 +1,14 @@
+F
+======================================================================
+FAIL: test_stricter_record_limit_cannot_be_bypassed_by_warm_cache (test_engine.PipelineTests.test_stricter_record_limit_cannot_be_bypassed_by_warm_cache)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "work/artifactgraph-negative-control/tests/test_engine.py", line 76, in test_stricter_record_limit_cannot_be_bypassed_by_warm_cache
+    with self.assertRaisesRegex(PipelineError, "record exceeds"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: PipelineError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.012s
+
+FAILED (failures=1)
