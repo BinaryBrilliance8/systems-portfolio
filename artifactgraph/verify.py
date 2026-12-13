@@ -63,7 +63,7 @@ def main():
     report["source_sha256"] = {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
                                for path in sources}
     report["limits"] = ["Application-cache measurements do not imply cold filesystem cache.",
-                        "SIGKILL tests process crashes, not power loss.", "Docker and hosted CI were not executed."]
+                        "SIGKILL tests process crashes, not power loss.", "See the hosting workflow for container and CI status."]
     (output / "verification.json").write_text(json.dumps(report, indent=2) + "\n")
     print(f"Proof and generated artifacts: {output}")
 

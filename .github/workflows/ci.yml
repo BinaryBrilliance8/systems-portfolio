@@ -32,11 +32,17 @@ jobs:
       - name: Check durable TCP batches at three sizes
         if: runner.os == 'Linux'
         working-directory: leasequeue
-        run: python -m proof.tcp --jobs 256 --clients 4 --workers 2 --batches 1,8,32 --output results/local/tcp.json
+        run: |
+          python -m proof.tcp --jobs 256 --clients 4 --workers 2 --batches 1,8,32 --output results/local/tcp.json
+          python -m proof.check_tcp results/local/tcp.json --check-source
+          python -m proof.check_tcp results/experiments/tcp.json
+          python -m proof.negative
       - name: Check skewed inputs against SQLite
         if: runner.os == 'Linux'
         working-directory: replayforge
-        run: python -m proof.stress --rows 20000 --entities 100 --run-mib 1 --hot-percent 90 --output results/local/stress.json
+        run: |
+          python -m proof.stress --rows 20000 --entities 100 --run-mib 1 --hot-percent 90 --output results/local/stress.json
+          python -m proof.negative
       - uses: actions/upload-artifact@v4
         if: always()
         with:
