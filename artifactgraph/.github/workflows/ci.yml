@@ -1,0 +1,62 @@
+name: artifactgraph verification
+"on": [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.11", "3.14"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run all tests with reduced benchmark sizes
+        run: python verify.py --rows 100 --repeats 1 --output "$RUNNER_TEMP/proof"
+      - name: Reject skipped tests
+        run: grep -Fx OK "$RUNNER_TEMP/proof/tests.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: artifactgraph-${{ matrix.os }}-${{ matrix.python }}
+          path: ${{ runner.temp }}/proof
+          retention-days: 7
+
+  containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build both targets
+        run: |
+          docker build --target test --tag artifactgraph:test .
+          docker build --target runtime --tag artifactgraph:runtime .
+      - name: Run the packaged example without external networking
+        run: docker run --rm --init --network none --memory 512m --pids-limit 64 artifactgraph:runtime
+      - name: Run full verification in the test image
+        run: docker run --init --network none --memory 768m --pids-limit 128 --name test-proof artifactgraph:test
+      - name: Recover logs even when the suite fails
+        if: always()
+        run: |
+          if docker container inspect test-proof >/dev/null 2>&1; then
+            trap 'docker rm --force test-proof' EXIT
+            mkdir -p "$RUNNER_TEMP/proof"
+            docker cp test-proof:/app/results/local/. "$RUNNER_TEMP/proof/"
+          fi
+      - name: Check the container test result
+        run: grep -Fx OK "$RUNNER_TEMP/proof/tests.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: artifactgraph-container
+          path: ${{ runner.temp }}/proof
+          retention-days: 7

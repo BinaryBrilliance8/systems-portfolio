@@ -1,0 +1,117 @@
+name: Systems portfolio
+"on": [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: portfolio-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -r leasequeue/requirements-dev.txt
+      - run: python -m pip check
+      - name: Run three suites, TCP integration and the combined example
+        run: python verify_all.py --quick --tcp
+      - name: Require all three suites to finish without skips
+        run: |
+          for project in leasequeue replayforge artifactgraph; do
+            grep -Fx OK "$project/results/local/tests.log"
+          done
+      - name: Check durable TCP batches at three sizes
+        if: runner.os == 'Linux'
+        working-directory: leasequeue
+        run: python -m proof.tcp --jobs 256 --clients 4 --workers 2 --batches 1,8,32 --output results/local/tcp.json
+      - name: Check skewed inputs against SQLite
+        if: runner.os == 'Linux'
+        working-directory: replayforge
+        run: python -m proof.stress --rows 20000 --entities 100 --run-mib 1 --hot-percent 90 --output results/local/stress.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portfolio-${{ matrix.os }}
+          path: |
+            */results/local/
+            work/showcase-*/summary.json
+          retention-days: 7
+
+  containers:
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [leasequeue, replayforge, artifactgraph]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build both targets
+        run: |
+          docker build --target test --tag project:test .
+          docker build --target runtime --tag project:runtime .
+      - name: Run the packaged CLI example
+        if: matrix.project != 'leasequeue'
+        run: docker run --rm --init --network none --memory 512m --pids-limit 64 project:runtime
+      - name: Validate Compose and exercise the runtime over loopback
+        if: matrix.project == 'leasequeue'
+        run: |
+          LEASEQUEUE_TOKEN="$(openssl rand -hex 24)" docker compose config --quiet
+          cid=$(docker run -d --init --network none --read-only --tmpfs /tmp --tmpfs /data:uid=10001,gid=10001,mode=0700 --memory 512m --pids-limit 64 project:runtime)
+          trap 'docker logs "$cid" && docker rm --force "$cid"' EXIT
+          docker exec -i "$cid" python - <<'PYTHON'
+          from pathlib import Path
+          import time
+          import urllib.request
+          from leasequeue.client import Client
+
+          for _ in range(60):
+              try:
+                  with urllib.request.urlopen("http://127.0.0.1:8000/readyz", timeout=1) as reply:
+                      if reply.status == 200:
+                          break
+              except OSError:
+                  pass
+              time.sleep(0.25)
+          else:
+              raise RuntimeError("runtime never became ready")
+          client = Client("http://127.0.0.1:8000", Path("/data/jobs.sqlite.token").read_text().strip())
+          payload = {"task": "profile_records", "records": [{"v": 1}, {"v": None}, {}]}
+          assert client.submit("runtime-check", payload)["inserted"]
+          job = client.wait("runtime-check")
+          assert job["status"] == "done" and job["result"]["columns"]["v"]["missing"] == 1
+          assert not client.submit("runtime-check", payload)["inserted"]
+          PYTHON
+          docker stop --time 20 "$cid"
+      - name: Run full verification in the test image
+        run: docker run --init --network none --memory 768m --pids-limit 128 --name test-proof project:test
+      - name: Recover logs even when the suite fails
+        if: always()
+        run: |
+          if docker container inspect test-proof >/dev/null 2>&1; then
+            trap 'docker rm --force test-proof' EXIT
+            mkdir -p "$RUNNER_TEMP/proof"
+            docker cp test-proof:/app/results/local/. "$RUNNER_TEMP/proof/"
+          fi
+      - name: Check the container test result
+        run: grep -Fx OK "$RUNNER_TEMP/proof/tests.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.project }}-container
+          path: ${{ runner.temp }}/proof
+          retention-days: 7

@@ -1,0 +1,16 @@
+**
+!verify.py
+!requirements.txt
+!requirements-dev.txt
+!leasequeue/
+leasequeue/**
+!leasequeue/*.py
+!tests/
+tests/**
+!tests/*.py
+!proof/
+proof/**
+!proof/*.py
+!examples/
+examples/**
+!examples/*.py

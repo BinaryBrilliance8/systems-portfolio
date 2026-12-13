@@ -1,0 +1,14 @@
+**
+!verify.py
+!replayforge/
+replayforge/**
+!replayforge/*.py
+!tests/
+tests/**
+!tests/*.py
+!proof/
+proof/**
+!proof/*.py
+!examples/
+examples/**
+!examples/events.jsonl
