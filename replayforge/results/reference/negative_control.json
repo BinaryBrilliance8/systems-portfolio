@@ -1,0 +1,6 @@
+{
+  "expected_failure_observed": true,
+  "returncode": 1,
+  "alteration": "restored ValueError classification for a valid record exceeding run memory budget",
+  "altered_core_sha256": "524e2032f6d801e2db4c5834d8c971f842fbf06d0ad0aaddcfc34b6248eca5bc"
+}

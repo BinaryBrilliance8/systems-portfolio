@@ -1,0 +1,14 @@
+F
+======================================================================
+FAIL: test_valid_record_over_run_budget_is_fatal_not_quarantined (test_replay.ReplayTests.test_valid_record_over_run_budget_is_fatal_not_quarantined)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "work/replayforge-negative/tests/test_replay.py", line 127, in test_valid_record_over_run_budget_is_fatal_not_quarantined
+    with self.assertRaises(BudgetExceeded):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: BudgetExceeded not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+FAILED (failures=1)
