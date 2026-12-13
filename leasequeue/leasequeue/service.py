@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
+from contextlib import asynccontextmanager
+import math
 import json
 import os
 from pathlib import Path
@@ -64,10 +67,14 @@ def main(argv=None) -> None:
     parser.add_argument("--mailbox-size", type=int, default=128)
     parser.add_argument("--job-timeout", type=float, default=10)
     parser.add_argument("--lease-seconds", type=float, default=30)
+    parser.add_argument("--drain-seconds", type=float, default=5,
+                        help="grace for accepted work after HTTP shutdown (0..300)")
     parser.add_argument("--ready-file", type=Path, help="write port/PID metadata for automated clients")
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:
         parser.error("port must be 0..65535")
+    if not math.isfinite(args.drain_seconds) or not 0 <= args.drain_seconds <= 300:
+        parser.error("drain-seconds must be in 0..300")
     from .engine import Broker
     from .api import create_app
     import uvicorn
@@ -79,6 +86,30 @@ def main(argv=None) -> None:
                     lease_seconds=args.lease_seconds)
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     owned_record = None
+
+    def withdraw_ready():
+        if owned_record and args.ready_file:
+            try:
+                record = args.ready_file.lstat()
+                if (record.st_dev, record.st_ino) == owned_record:
+                    args.ready_file.unlink()
+            except FileNotFoundError:
+                pass
+
+    @asynccontextmanager
+    async def lifespan(app):
+        try:
+            yield
+        finally:
+            # Uvicorn can re-raise SIGTERM after its ASGI lifespan completes.
+            # A finally block outside Server.run alone can therefore be too late.
+            try:
+                withdraw_ready()
+            finally:
+                print(json.dumps({"event": "drain_started", "seconds": args.drain_seconds}), flush=True)
+                await asyncio.to_thread(broker.close, grace=args.drain_seconds)
+                print(json.dumps({"event": "drain_finished"}), flush=True)
+
     try:
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         listener.bind((args.host, args.port))
@@ -90,21 +121,16 @@ def main(argv=None) -> None:
                 "pid": os.getpid(), "worker_pids": list(broker.worker_pids)})
         print(json.dumps({"event": "service_starting", "url": f"http://{args.host}:{address[1]}",
                           "token_source": token_location, "workers": args.workers}), flush=True)
-        config = uvicorn.Config(create_app(broker, token), workers=1, loop="asyncio", http="h11",
+        config = uvicorn.Config(create_app(broker, token, lifespan=lifespan), lifespan="on",
+                                workers=1, loop="asyncio", http="h11",
                                 ws="none", access_log=False, server_header=False, proxy_headers=False,
                                 limit_concurrency=128, backlog=128, timeout_keep_alive=5,
                                 timeout_graceful_shutdown=10, h11_max_incomplete_event_size=16384)
         uvicorn.Server(config).run(sockets=[listener])
     finally:
-        broker.close(grace=5)
+        broker.close(grace=args.drain_seconds)
         listener.close()
-        if owned_record and args.ready_file:
-            try:
-                record = args.ready_file.lstat()
-                if (record.st_dev, record.st_ino) == owned_record:
-                    args.ready_file.unlink()
-            except FileNotFoundError:
-                pass
+        withdraw_ready()
 
 
 if __name__ == "__main__":

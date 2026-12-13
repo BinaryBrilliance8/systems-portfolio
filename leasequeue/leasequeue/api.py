@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from .batch import MAX_BATCH
 from .core import CapacityExceeded, Conflict, canonical_json
 from .engine import Busy
+from .latency import AckLatency, MeasureAdmission
 
 
 LOG = logging.getLogger("leasequeue.api")
@@ -170,7 +171,7 @@ def _reject_constant(value: str) -> None:
     raise ValueError("non-finite JSON number")
 
 
-def create_app(broker: Any, token: str, *, max_body_bytes: int = 70 * 1024,
+def create_app(broker: Any, token: str, *, lifespan=None, max_body_bytes: int = 70 * 1024,
                max_inflight: int = 64, body_timeout: float = 5, broker_timeout: float = 5) -> FastAPI:
     if not isinstance(token, str) or not 32 <= len(token) <= 256 or not token.isascii() or any(c.isspace() for c in token):
         raise ValueError("API token must contain 32..256 ASCII characters without whitespace")
@@ -181,10 +182,12 @@ def create_app(broker: Any, token: str, *, max_body_bytes: int = 70 * 1024,
     for timeout in (body_timeout, broker_timeout):
         if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("timeouts must be positive finite numbers")
-    app = FastAPI(title="LeaseQueue", version="1.0.0", redoc_url=None,
+    app = FastAPI(title="LeaseQueue", version="1.1.0", redoc_url=None, lifespan=lifespan,
                   description="Single-owner durable queue. Ambiguous write timeouts require idempotent reconciliation.")
     app.add_middleware(RequestLimits, token=token, max_body_bytes=max_body_bytes,
                        max_inflight=max_inflight, body_timeout=body_timeout)
+    histogram = AckLatency()
+    app.add_middleware(MeasureAdmission, histogram=histogram)
 
     @app.exception_handler(ApiFailure)
     async def api_failure_handler(request: Request, exc: ApiFailure):
@@ -298,7 +301,9 @@ def create_app(broker: Any, token: str, *, max_body_bytes: int = 70 * 1024,
                 continue
             if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
                 metric = "leasequeue_" + name
-                lines.extend((f"# TYPE {metric} gauge", f"{metric} {value}"))
+                kind = "counter" if name.endswith("_total") else "gauge"
+                lines.extend((f"# TYPE {metric} {kind}", f"{metric} {value}"))
+        lines.extend(histogram.render())
         return PlainTextResponse("\n".join(lines) + "\n", media_type="text/plain; version=0.0.4",
                                  headers={"Cache-Control": "no-store"})
 

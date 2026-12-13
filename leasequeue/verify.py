@@ -51,6 +51,7 @@ def main() -> None:
         ("stress", ["-m", "proof.stress", "--jobs", str(args.stress_jobs), "--output", str(output / "stress.json")]),
     ]
     if not args.offline:
+        steps.append(("drain", ["-m", "proof.drain", "--output", str(output / "drain.json")]))
         steps.append(("service", ["-m", "proof.service", "--jobs", str(args.service_jobs),
                      "--repeats", str(args.service_repeats), "--output", str(output / "service.json")]))
     report = {"status": "running", "steps": [], "mode": "in-process ASGI" if args.offline else "ASGI and TCP",

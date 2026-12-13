@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "leasequeue-proof"
-version = "1.0.0"
+version = "1.1.0"
 description = "Single-host fenced work queue with deterministic process-crash proofs"
 requires-python = ">=3.11"
 dependencies = ["fastapi==0.143.0", "uvicorn==0.54.0"]

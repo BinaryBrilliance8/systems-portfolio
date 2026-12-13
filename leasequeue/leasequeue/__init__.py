@@ -3,4 +3,4 @@
 from .core import CapacityExceeded, Conflict, Lease, Queue, QueueBusy
 
 __all__ = ["CapacityExceeded", "Conflict", "Lease", "Queue", "QueueBusy"]
-__version__ = "1.0.0"
+__version__ = "1.1.0"
