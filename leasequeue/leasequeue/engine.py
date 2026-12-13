@@ -18,6 +18,7 @@ import threading
 import time
 from typing import Any, Callable
 
+from .batch import freeze_batch
 from .core import Queue, _finite_number, _job_id, _positive_int, canonical_json
 from .runner import Slot, _start, _stop
 from .worker import execute_job
@@ -38,7 +39,7 @@ class Command:
 class Broker:
     """Persistent single-owner queue execution engine for one service process."""
 
-    OPERATIONS = frozenset({"enqueue", "get", "list", "stats", "retry", "metrics"})
+    OPERATIONS = frozenset({"enqueue", "enqueue_many", "get", "list", "stats", "retry", "metrics"})
 
     def __init__(self, path: str | Path, *, workers: int = 2,
                  max_pending: int = 10000, max_total_jobs: int = 100000,
@@ -116,6 +117,10 @@ class Broker:
             if len(args) != 2 or kwargs:
                 raise ValueError("enqueue requires job ID and payload")
             args = (_job_id(args[0]), json.loads(canonical_json(args[1], self._result_limit)))
+        elif operation == "enqueue_many":
+            if len(args) != 1 or kwargs:
+                raise ValueError("enqueue_many requires one list of ID/payload pairs")
+            args = (freeze_batch(args[0], self._result_limit),)
         future: Future = Future()
         command = Command(operation, args, dict(kwargs), future)
         with self._guard:
@@ -163,6 +168,9 @@ class Broker:
         if op == "enqueue":
             inserted = queue.enqueue(*args, **kwargs)
             return {"inserted": inserted, "job": queue.job(args[0])}
+        if op == "enqueue_many":
+            inserted = queue.enqueue_many(args[0])
+            return {"submitted": len(args[0]), "inserted": inserted}
         if op == "get":
             return queue.job(*args, **kwargs)
         if op == "list":

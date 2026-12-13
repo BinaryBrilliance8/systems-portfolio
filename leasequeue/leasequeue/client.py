@@ -10,6 +10,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from .batch import freeze_batch
 from .core import canonical_json
 
 
@@ -77,6 +78,11 @@ class Client:
         # Refuse lossy conversions such as integer keys silently becoming strings.
         canonical_json(payload)
         return self._request("POST", "/v1/jobs", {"id": self._id(job_id), "payload": payload})
+
+    def submit_batch(self, items: list[tuple[str, dict]]):
+        """Submit one atomic, preformed batch. A retry must preserve IDs and payloads."""
+        jobs = [{"id": self._id(key), "payload": value} for key, value in freeze_batch(items)]
+        return self._request("POST", "/v1/batches", {"jobs": jobs})
 
     def get(self, job_id: str):
         return self._request("GET", "/v1/jobs/" + self._id(job_id))

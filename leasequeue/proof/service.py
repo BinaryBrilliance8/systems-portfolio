@@ -24,9 +24,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class Server:
-    def __init__(self, directory, workers=2, total=10000):
+    def __init__(self, directory, workers=2, total=10000, pending=10000):
         self.directory = Path(directory)
-        self.workers, self.total = workers, total
+        self.workers, self.total, self.pending = workers, total, pending
         self.process = None
         self.log = None
         self.metadata = None
@@ -40,7 +40,8 @@ class Server:
         env.pop("LEASEQUEUE_FAULT", None)
         self.process = subprocess.Popen([sys.executable, "-m", "leasequeue", "serve", "--port", "0",
             "--db", str(self.directory / "queue.sqlite"), "--ready-file", str(ready),
-            "--workers", str(self.workers), "--max-total-jobs", str(self.total)],
+            "--workers", str(self.workers), "--max-total-jobs", str(self.total),
+            "--max-pending", str(self.pending)],
             cwd=ROOT, env=env, stdout=self.log, stderr=self.log, start_new_session=True)
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline:

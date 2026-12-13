@@ -15,6 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from .batch import MAX_BATCH
 from .core import CapacityExceeded, Conflict, canonical_json
 from .engine import Busy
 
@@ -28,6 +29,16 @@ class SubmitJob(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     id: str = Field(pattern=ID_PATTERN)
     payload: dict[str, Any]
+
+
+class SubmitBatch(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    jobs: list[SubmitJob] = Field(min_length=1, max_length=MAX_BATCH)
+
+
+class BatchReceipt(BaseModel):
+    submitted: int
+    inserted: int
 
 
 class Job(BaseModel):
@@ -197,7 +208,7 @@ def create_app(broker: Any, token: str, *, max_body_bytes: int = 70 * 1024,
         except Busy:
             raise ApiFailure(503, "broker_overloaded", "Broker unavailable or command mailbox full", {"Retry-After": "1"}) from None
         except asyncio.TimeoutError:
-            code = "outcome_unknown_retry_same_id" if operation == "enqueue" else "operation_timeout_inspect_state"
+            code = "outcome_unknown_retry_same_id" if operation in {"enqueue", "enqueue_many"} else "operation_timeout_inspect_state"
             raise ApiFailure(503, code, "The operation may still complete; inspect state before changing intent",
                              {"Retry-After": "1"}) from None
         except ValueError:
@@ -214,22 +225,44 @@ def create_app(broker: Any, token: str, *, max_body_bytes: int = 70 * 1024,
     async def readiness():
         return JSONResponse({"ready": bool(broker.healthy)}, status_code=200 if broker.healthy else 503)
 
-    @app.post("/v1/jobs", status_code=202, response_model=Submission, tags=["jobs"],
-              responses={200: {"model": Submission, "description": "Identical ID/payload already accepted"}},
-              openapi_extra={"requestBody": {"required": True, "content": {"application/json": {"schema": SubmitJob.model_json_schema()}}}})
-    async def submit(request: Request):
+    async def parse_body(request: Request, model):
         if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
             raise ApiFailure(415, "unsupported_media_type", "Content-Type must be application/json")
         try:
             parsed = json.loads((await request.body()).decode("utf-8"), object_pairs_hook=_strict_object,
                                 parse_constant=_reject_constant)
-            body = SubmitJob.model_validate(parsed)
-            canonical_json(body.payload)
+            body = model.model_validate(parsed)
+            if isinstance(body, SubmitJob):
+                canonical_json(body.payload)
+            return body
         except (ValueError, ValidationError, UnicodeError, RecursionError):
-            raise ApiFailure(400, "invalid_json", "A strict JSON object with id and payload is required") from None
+            raise ApiFailure(400, "invalid_json", "A strict JSON request matching the job schema is required") from None
+
+    def request_schema(schema):
+        return {"requestBody": {"required": True, "content": {"application/json": {"schema": schema}}}}
+
+    @app.post("/v1/jobs", status_code=202, response_model=Submission, tags=["jobs"],
+              responses={200: {"model": Submission, "description": "Identical ID/payload already accepted"}},
+              openapi_extra=request_schema(SubmitJob.model_json_schema()))
+    async def submit(request: Request):
+        body = await parse_body(request, SubmitJob)
         outcome = await call("enqueue", body.id, body.payload)
         return JSONResponse(outcome, status_code=202 if outcome["inserted"] else 200,
                             headers={"Location": "/v1/jobs/" + body.id, "Cache-Control": "no-store"})
+
+    # Inline the item schema: nested $defs would otherwise reference the OpenAPI root.
+    batch_schema = SubmitBatch.model_json_schema()
+    batch_schema["properties"]["jobs"]["items"] = batch_schema.pop("$defs")["SubmitJob"]
+
+    @app.post("/v1/batches", status_code=202, response_model=BatchReceipt, tags=["jobs"],
+              responses={200: {"model": BatchReceipt, "description": "All jobs already accepted"}},
+              openapi_extra=request_schema(batch_schema))
+    async def submit_batch(request: Request):
+        """Commit all new IDs atomically. Repeated identical IDs are idempotent."""
+        body = await parse_body(request, SubmitBatch)
+        receipt = await call("enqueue_many", [(job.id, job.payload) for job in body.jobs])
+        return JSONResponse(receipt, status_code=202 if receipt["inserted"] else 200,
+                            headers={"Cache-Control": "no-store"})
 
     @app.get("/v1/jobs", response_model=JobPage, tags=["jobs"])
     async def list_jobs(limit: Annotated[int, Query(ge=1, le=100)] = 100,
