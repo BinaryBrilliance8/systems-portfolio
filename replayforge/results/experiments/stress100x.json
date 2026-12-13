@@ -1,0 +1,59 @@
+{
+  "status": "passed",
+  "schema_version": 2,
+  "input_records": 1000000,
+  "live_entities": 10000,
+  "input_bytes": 174788890,
+  "input_sha256": "c7d37f7f963abe117fa6929b4e8f20a502dffa3766c2ca731408c177cf408fc1",
+  "expected_snapshot_sha256": "76cf91b68eedbfda791f606ca9f247071e3157b27a0cadd036602682910cc153",
+  "observed_snapshot_sha256": "76cf91b68eedbfda791f606ca9f247071e3157b27a0cadd036602682910cc153",
+  "output_bytes": 1610000,
+  "sqlite_oracle": {
+    "snapshot_sha256": "76cf91b68eedbfda791f606ca9f247071e3157b27a0cadd036602682910cc153",
+    "entities": 10000,
+    "rows_checked": 1000000,
+    "first_key_rows": 100,
+    "database_bytes": 2396160,
+    "elapsed_seconds": 2.7344530420014053,
+    "analytic_snapshot_sha256": "76cf91b68eedbfda791f606ca9f247071e3157b27a0cadd036602682910cc153"
+  },
+  "workload": {
+    "pattern": "descending upserts",
+    "hot_percent": 0,
+    "payload_tag_bytes": 64,
+    "run_mib": 8
+  },
+  "elapsed_seconds": 9.712517291998665,
+  "run": {
+    "initial_runs": 16,
+    "merge_passes": 1,
+    "peak_generated_file_bytes": 186468948,
+    "elapsed_seconds": 9.710791292003705,
+    "largest_initial_run_bytes": 8388604,
+    "peak_live_spill_bytes": 186468948,
+    "total_spill_bytes_written": 253577780,
+    "chunk_records": 100000,
+    "run_bytes": 8388608,
+    "fan_in": 8,
+    "max_record_bytes": 65536,
+    "disk_budget_bytes": 536870912
+  },
+  "peak_process_rss_bytes": 58621952,
+  "fixture_seconds": 1.6702604169986444,
+  "generation_through_verification_seconds": 14.223063208002714,
+  "memory_scope": "compiler process RSS including interpreter, excluding generator and SQLite",
+  "spill_scope": "logical bytes for initial and merged runs, excluding published files and SQLite",
+  "environment": {
+    "python": "3.14.3 (v3.14.3:323c59a5e34, Feb  3 2026, 11:41:37) [Clang 16.0.0 (clang-1600.0.26.6)]",
+    "os": "macOS-26.4-arm64-arm-64bit-Mach-O",
+    "logical_cpus": 18,
+    "sqlite": "3.50.4"
+  },
+  "source_sha256": {
+    "proof/stress.py": "33933b2c4bf6434e6a5c0cf93d9da4dcc40c9a0443c924a22b6876d9d6471c06",
+    "proof/stress_child.py": "0aef131439fa566b99f7cf930d93cb4af2e0b618ead710d7b4fbd9ae45c70462",
+    "replayforge/core.py": "2b16930a2e214b5b337810b06bd371a788c78976254cb0c559aa2d2fb1fefd03",
+    "replayforge/__init__.py": "c3af1a95e753373e8588e6bf56d785c47998732c41f850806266fd21a63fcea0"
+  },
+  "claim": "single stress observation, filesystem caches retained"
+}

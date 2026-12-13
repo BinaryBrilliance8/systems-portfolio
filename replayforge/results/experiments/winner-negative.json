@@ -1,0 +1,24 @@
+{
+  "status": "passed",
+  "mutation": "keep first valid identity per entity",
+  "arguments": [
+    "-m",
+    "proof.stress",
+    "--rows",
+    "2048",
+    "--entities",
+    "16",
+    "--run-mib",
+    "1",
+    "--hot-percent",
+    "90",
+    "--output",
+    "experiment.json"
+  ],
+  "failure_trace": "Traceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"<isolated-copy>/proof/stress.py\", line 203, in <module>\n    main()\n    ~~~~^^\n  File \"<isolated-copy>/proof/stress.py\", line 194, in main\n    report = measure(args.rows, args.entities, args.run_mib, args.hot_percent)\n  File \"<isolated-copy>/proof/stress.py\", line 140, in measure\n    raise RuntimeError(f\"snapshot disagreement: published={actual}, \"\n                       f\"manifest={manifest['snapshot_sha256']}, SQLite={oracle['snapshot_sha256']}\")\nRuntimeError: snapshot disagreement: published=400afa614cfe85dab01413c029b25cd3bc6b0b3d98cadf2ade0acd873dedf8e9, manifest=400afa614cfe85dab01413c029b25cd3bc6b0b3d98cadf2ade0acd873dedf8e9, SQLite=b0562abb7b88ad31fa670c7917fa19794db818fd71ac466c6b06030a68062c52\n",
+  "mutated_exit": 1,
+  "restored_exit": 0,
+  "mutated_core_sha256": "1caa56e1d8207e9bb4bb6950ca181fb6489bdfbe3fcb2248b466c5b8b46702ae",
+  "restored_core_sha256": "2b16930a2e214b5b337810b06bd371a788c78976254cb0c559aa2d2fb1fefd03",
+  "verified_snapshot_sha256": "b0562abb7b88ad31fa670c7917fa19794db818fd71ac466c6b06030a68062c52"
+}
