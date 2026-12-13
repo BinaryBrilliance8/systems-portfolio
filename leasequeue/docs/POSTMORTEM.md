@@ -64,3 +64,18 @@ handler from allocating excessive memory before it returns.
 - Sampled lease time after transaction acquisition and checked worker deadlines
   before accepting results. Proof commands reject Python `-O` so assertions cannot
   disappear while a report incorrectly says the checks passed.
+
+## Reproduced stale result with an intact epoch
+
+A controlled mutation removed the generation comparison from the SQL completion
+predicate in a temporary copy. The owner, job ID, current lease status and
+current deadline were all valid. A simulated clock expired attempt one, and
+attempt two claimed the same job under the same owner. The old completion then
+returned true. The [captured failure and restored test](../results/experiments/fencing-negative.json)
+show the exact assertion, source hashes and return codes.
+
+This failure explains why the generation belongs in the update predicate in
+the same transaction as result publication. A check at dispatch time cannot
+reject a worker that finishes after reassignment. Restoring the predicate
+rejected the stale result and let only the current attempt publish.
+Reproduce locally with `python3 -m proof.negative`.
